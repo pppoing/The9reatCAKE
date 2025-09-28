@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>[이름없는 반죽의 성배]: 잠금 화면</title>
+    
+    <style>
+        /* 쿠키런 폰트 불러오기 */
+        @import url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/CookieRun.woff') format('woff');
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden; 
+            font-family: 'CookieRun', sans-serif;
+            color: #fff;
+        }
+
+        /* --- 화면 흔들림 애니메이션 --- */
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+        /* 실패 시 암호 박스를 감싸는 컨테이너에 흔들림 효과 적용 */
+        .shake-active {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* --- lock-screen 등 기존 스타일 유지 --- */
+        #lock-screen {
+            background-image: url('my_invitation_image.jpg'); 
+            background-size: cover;
+            background-position: center;
+            filter: blur(2px) grayscale(20%);
+            transition: filter 1s ease; 
+            
+            position: fixed; 
+            top: 0; left: 0;
+            width: 100%;
+            height: 100vh;
+        }
+
+        #password-container {
+            position: relative; 
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #password-box {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 40px;
+            border: 3px solid #00FF00; 
+            text-align: center;
+            box-shadow: 0 0 40px rgba(0, 255, 0, 1);
+            user-select: none;
+            animation: pulse 5s infinite alternate; 
+        }
+
+        @keyframes pulse {
+            from { box-shadow: 0 0 30px rgba(0, 255, 0, 0.7); }
+            to { box-shadow: 0 0 50px rgba(0, 255, 0, 1); }
+        }
+
+        h1 { color: #00FF00; }
+        
+        #password-input {
+            padding: 10px;
+            margin-bottom: 15px;
+            width: 250px;
+            border: 2px solid #00FF00;
+            background: #111;
+            color: #00FF00;
+            font-size: 16px;
+            font-family: inherit;
+            outline: none;
+        }
+
+        #unlock-button {
+            padding: 10px 20px;
+            cursor: pointer;
+            background: #00FF00;
+            color: black;
+            border: none;
+            font-weight: bold;
+            font-family: inherit;
+        }
+
+        #message {
+            margin-top: 20px;
+            font-weight: bold;
+            min-height: 1.5em;
+        }
+
+        /* --- 배경음악 버튼 스타일 수정 (헤드폰 아이콘 적용) --- */
+        #music-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 60px; /* 아이콘 크기 */
+            height: 60px;
+            padding: 0;
+            background-image: url('Headphones.png'); /* ★ 아이콘 이미지 적용 ★ */
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-color: transparent; /* 배경색 투명 */
+            border: 3px solid #00FF00; /* ★ 기본 (ON) 테두리 ★ */
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 20;
+            user-select: none;
+            transition: all 0.2s;
+            text-indent: -9999px; /* 텍스트 숨김 */
+        }
+
+        /* 음악이 멈췄을 때의 스타일 */
+        #music-toggle.paused {
+            border-color: #FF0000; /* ★ 멈췄을 때 빨간색 테두리 ★ */
+            filter: grayscale(100%); /* 흑백 처리로 시각적 강조 */
+        }
+    </style>
+</head>
+<body id="page-body">
+    
+    <div id="lock-screen"></div>
+
+    <audio id="bg-music" loop>
+        <source src="09-04 깊은 밤 마녀의 부엌 Witch's Kitchen.mp3" type="audio/mp3">
+    </audio>
+    <audio id="click-sound" src="click_sound.mp3"></audio>
+
+    <button id="music-toggle">🎵 Music ON</button>
+    
+    <div id="password-container">
+        <div id="password-box">
+            <h1>[이름없는 반죽의 성배]</h1>
+            <p>위대한 케이크 레시피를 위한 유일한 열쇠입니다.</p>
+            <input type="password" id="password-input" placeholder="암호 입력">
+            <button id="unlock-button">접속</button>
+            <p id="message"></p>
+        </div>
+    </div>
+    
+    <script>
+        // *** 설정 값 ***
+        const CORRECT_PASSWORD = "0829"; 
+        const MAIN_SCREEN_URL = "main_desktop.html"; 
+
+        // *** DOM 요소 ***
+        const passwordInput = document.getElementById('password-input');
+        const unlockButton = document.getElementById('unlock-button');
+        const messageDisplay = document.getElementById('message');
+        const bgMusic = document.getElementById('bg-music'); 
+        const musicToggle = document.getElementById('music-toggle'); 
+        const lockScreen = document.getElementById('lock-screen');
+        const passwordContainer = document.getElementById('password-container');
+        const clickSound = document.getElementById('click-sound'); 
+        const bodyElement = document.getElementById('page-body');
+
+        let isMusicPlaying = false; 
+        
+        // --- 음악/소리 재생 로직 ---
+        function playSound(audioElement) {
+            audioElement.currentTime = 0; 
+            audioElement.play().catch(() => {});
+        }
+
+        // --- 음악 토글 로직 (아이콘 상태 제어) ---
+        function toggleMusic() {
+            if (isMusicPlaying) {
+                bgMusic.pause();
+                musicToggle.classList.add('paused'); /* 멈췄을 때 빨간색/흑백 스타일 적용 */
+                isMusicPlaying = false;
+            } else {
+                bgMusic.volume = 0.3;
+                bgMusic.play().catch(() => {}); 
+                musicToggle.classList.remove('paused'); /* 재생 중일 때 녹색 스타일 적용 */
+                isMusicPlaying = true;
+            }
+        }
+        
+        function initialPlayAttempt() {
+            bgMusic.volume = 0.3;
+            bgMusic.play().then(() => {
+                isMusicPlaying = true;
+                musicToggle.classList.remove('paused');
+            }).catch(() => {
+                isMusicPlaying = false;
+                musicToggle.classList.add('paused');
+            });
+        }
+        
+        // --- 암호 해제 로직 ---
+        function attemptUnlock() {
+            const enteredPassword = passwordInput.value.trim();
+
+            playSound(clickSound); // 접속 시도 버튼 클릭음
+
+            if (!isMusicPlaying) {
+                 toggleMusic();
+            }
+
+            if (enteredPassword === CORRECT_PASSWORD) {
+                // 성공 로직
+                messageDisplay.style.color = '#00FF00';
+                messageDisplay.textContent = 'ACCESS GRANTED. 위대한 케이크 장인의 컴퓨터에 접속합니다.';
+                lockScreen.style.filter = 'none';
+
+                setTimeout(() => {
+                    window.location.href = MAIN_SCREEN_URL;
+                }, 2000);
+
+            } else {
+                messageDisplay.style.color = '#FF0000';
+                messageDisplay.textContent = 'ACCESS DENIED. 권한이 없습니다.';
+                passwordInput.value = '';
+
+                // 1. 화면 흔들림 효과 적용
+                passwordContainer.classList.add('shake-active');
+                
+                // 2. 0.5초 후 흔들림 효과 제거
+                setTimeout(() => {
+                    passwordContainer.classList.remove('shake-active');
+                }, 500);
+            }
+        }
+        
+        // --- 이벤트 리스너 등록 ---
+        
+        bodyElement.addEventListener('click', () => {
+            playSound(clickSound);
+        });
+        
+        unlockButton.addEventListener('click', attemptUnlock);
+        passwordInput.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') {
+                attemptUnlock();
+            }
+        });
+        
+        musicToggle.addEventListener('click', (event) => {
+            event.stopPropagation(); // body 클릭 이벤트 중복 방지
+            toggleMusic(); 
+        });
+
+        // 페이지 로드 시 음악 재생 시도
+        initialPlayAttempt(); 
+    </script>
+</body>
+</html>

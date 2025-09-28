@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>[이름없는 반죽의 성배]: 데스크톱</title>
+    
+    <style>
+        /* 쿠키런 폰트 불러오기 */
+        @import url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/CookieRun.woff') format('woff');
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden; 
+            font-family: 'CookieRun', sans-serif;
+            color: white;
+            /* 배경화면 수정: 잠금화면의 파일명으로 유지 */
+            background-image: url('my_invitation_image.jpg'); 
+            background-size: cover;
+            background-position: center;
+            transition: background-image 0.5s ease; 
+        }
+        
+        /* --- 환영 문구 컨테이너 --- */
+        #welcome-message {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%); 
+            padding: 20px 40px; width: 400px; background: rgba(0, 0, 0, 0.7); 
+            border: 2px solid #00FF00; border-radius: 10px; text-align: center; line-height: 1.5; 
+            z-index: 15; font-size: 1.2em; box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
+        }
+        #welcome-message span { color: #00FF00; font-weight: bold; }
+
+        /* --- 배경음악 토글 버튼 스타일 수정 --- */
+        #music-toggle { position: fixed; top: 20px; right: 20px; width: 60px; height: 60px; padding: 0; background-image: url('Headphones.png'); background-size: contain; background-repeat: no-repeat; background-color: transparent; border: 3px solid #00FF00; border-radius: 50%; cursor: pointer; z-index: 20; user-select: none; transition: all 0.2s; text-indent: -9999px; }
+        #music-toggle.paused { border-color: #FF0000; filter: grayscale(100%); }
+        
+        /* --- 아이콘 배치 컨테이너 (밀집도 복구) --- */
+        #icon-ring {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+            width: 550px; /* ★ 크기 축소 (밀집도 증가) ★ */
+            height: 550px; /* ★ 크기 축소 (밀집도 증가) ★ */
+            transition: filter 0.3s;
+        }
+        
+        /* --- 개별 아이콘 스타일 --- */
+        .desktop-icon { position: absolute; width: 120px; text-align: center; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; text-shadow: 1px 1px 2px #000; background: rgba(255, 255, 255, 0.1); border-radius: 15px; padding: 5px 0 5px 0; box-sizing: border-box; }
+        .desktop-icon:hover { box-shadow: 0 0 10px rgba(0, 255, 0, 0.5); }
+        .icon-image { width: 100px; height: 100px; margin: 0 auto 5px; background-size: contain; background-repeat: no-repeat; background-position: center; border: none; border-radius: 0; transition: transform 0.2s; }
+        .desktop-icon:hover .icon-image { transform: scale(1.1); }
+
+        /* 중앙 아이콘 (오븐) 스타일 */
+        #icon-center { width: 160px; height: 160px; border-radius: 20px; background: rgba(255, 255, 255, 0.15); }
+        #icon-center .icon-image { width: 130px; height: 130px; margin-top: 5px; }
+
+        /* --- 아이콘 위치 (7개 원형 배치 - 좌표 재계산) --- */
+        /* 550x550 컨테이너 기준 재계산 */
+        #icon-center { top: 195px; left: 195px; } /* ★ 정중앙 재계산 (550/2 - 160/2 = 195) ★ */
+        
+        /* 주변 아이콘 위치 (1시부터 시계 방향) */
+        #icon-gallery { top: 60px; left: 390px; }     /* 1시: 기억 포착(사진첩) */
+        #icon-log { top: 215px; left: 430px; }         /* 3시: 금지된 원고(로그) */
+        #icon-chest { top: 370px; left: 390px; }    /* 4시반: 비밀 상자(코드 입력) */
+        #icon-pet { top: 370px; left: 60px; }     /* 7시반: 미지의 알(미니게임) */
+        #icon-flask { top: 215px; left: 20px; }             /* 9시: 도전과제 */
+        #icon-whisk { top: 60px; left: 60px; }         /* 10시반: 디저트 맛보기 */
+        
+        /* --- 풀스크린 컨텐츠 창 (Modal) 스타일 --- */
+        .full-screen-modal { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(0, 0, 0, 0.8); z-index: 50; overflow-y: auto; }
+        #modal-settings { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+        .settings-content-box { background-color: rgba(255, 255, 255, 0.95); color: #333; padding: 40px; max-width: 600px; margin: 5% auto; border-radius: 10px; box-shadow: 0 0 20px rgba(0, 0, 0, 0.5); border: 5px solid #00FF00; }
+        .modal-header { background-color: transparent; color: #333; padding: 0 0 20px 0; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ccc; }
+        .close-button { color: #FF0000; font-size: 30px; cursor: pointer; font-weight: bold; line-height: 1; }
+
+        /* 시스템 설정 모달 내부 스타일 */
+        .setting-button { background: #00FF00; color: black; border: none; padding: 10px 15px; margin: 5px; cursor: pointer; font-family: inherit; font-weight: bold; }
+        .setting-section { border: 2px solid #00FF00; padding: 15px; margin-bottom: 20px; color: #00FF00; background: #333; }
+        .setting-section h2 { margin-top: 0; color: #00FF00; }
+        .setting-buttons-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    </style>
+    
+</head>
+<body id="page-body">
+    
+    <div id="welcome-message">
+        반갑습니다, <span>위대한 반죽님!</span><br>
+        마지막 접속: &%!@# <span>[ERROR_TIME]</span>
+    </div>
+    
+    <audio id="bg-music" loop><source src="09-04 깊은 밤 마녀의 부엌 Witch's Kitchen.mp3" type="audio/mp3"></audio>
+    <audio id="click-sound" src="click_sound.mp3"></audio>
+
+    <button id="music-toggle">🎵 Music ON</button>
+    
+    <div id="icon-ring">
+        
+        <div class="desktop-icon" id="icon-center" onclick="openContent('settings')">
+            <div class="icon-image" style="background-image: url('Breakout.png');"></div>
+            <div></div> 
+        </div>
+
+        <div class="desktop-icon" id="icon-gallery" onclick="openContent('gallery')">
+            <div class="icon-image" style="background-image: url('Camera.png');"></div>
+            <div></div>
+        </div>
+        
+        <div class="desktop-icon" id="icon-log" onclick="openContent('log')">
+            <div class="icon-image" style="background-image: url('Manuscript.png');"></div> 
+            <div></div>
+        </div>
+        
+        <div class="desktop-icon" id="icon-chest" onclick="openContent('chest')"> 
+            <div class="icon-image" style="background-image: url('Chest.png');"></div>
+            <div></div>
+        </div>
+        
+        <div class="desktop-icon" id="icon-pet" onclick="openContent('egg')"> 
+            <div class="icon-image" style="background-image: url('Egg.png');"></div>
+            <div></div>
+        </div>
+        
+        <div class="desktop-icon" id="icon-flask" onclick="openContent('flask')"> 
+            <div class="icon-image" style="background-image: url('Flask.png');"></div>
+            <div></div>
+        </div>
+        
+        <div class="desktop-icon" id="icon-whisk" onclick="openContent('whisk')">
+            <div class="icon-image" style="background-image: url('Whisk.png');"></div>
+            <div></div>
+        </div>
+        
+    </div>
+    
+    <div id="modal-settings" class="full-screen-modal">
+        <div class="settings-content-box">
+            
+            <div class="modal-header">
+                <h2>오븐 시스템 설정</h2>
+                <span class="close-button" onclick="closeContent('settings')">X</span>
+            </div>
+            
+             <div class="setting-section">
+                 <h2>음향 제어</h2>
+                 <p style="color: white;">배경음악 재생 상태: <span id="music-status" style="color:#00FF00;">ON</span></p>
+                 <button class="setting-button" id="modal-music-toggle">음악 끄기</button>
+             </div>
+             
+             <div class="setting-section">
+                 <h2>작업대 배경 변경</h2>
+                 <p style="color: white;">반죽의 기운에 맞는 배경을 선택하십시오.</p>
+                 <div id="bg-selector" class="setting-buttons-row">
+                     <button class="setting-button" data-bg="my_invitation_image.jpg">1. 마녀의 식탁 (기본)</button>
+                     <button class="setting-button" data-bg="bg2.jpg">2. 연금술 작업대</button>
+                     <button class="setting-button" data-bg="bg3.jpg">3. 반가워 쿠키야! </button>
+                     <button class="setting-button" data-bg="bg4.jpg">4. 주체할 수 없는 흔들림</button>
+                 </div>
+             </div>
+
+             <div class="setting-section">
+                 <h2>배경 음악 변경</h2>
+                 <p style="color: white;">크림의 풍미에 맞는 음악을 선택하십시오.</p>
+                 <div id="music-selector" class="setting-buttons-row">
+                     <button class="setting-button" data-music="09-04 깊은 밤 마녀의 부엌 Witch's Kitchen.mp3">1. 깊은 밤 (기본)</button>
+                     <button class="setting-button" data-music="music2.mp3">2. 흩날리는 설탕</button>
+                     <button class="setting-button" data-music="music3.mp3">3. 추리소설가의 사색 </button>
+                     <button class="setting-button" data-music="music4.mp3">4. 금지된 멜로디</button>
+                 </div>
+             </div>
+        </div>
+    </div>
+    
+    <div id="modal-gallery" class="full-screen-modal">
+        <div class="modal-header">기억 포착 [카메라] <span class="close-button" onclick="closeContent('gallery')">X</span></div>
+        <div class="modal-body" style="padding: 20px; color: #00FF00;"> [사진첩] 크림 레시피 힌트가 들어갑니다. </div>
+    </div>
+    
+    <div id="modal-log" class="full-screen-modal">
+        <div class="modal-header">금지된 원고 [원고] <span class="close-button" onclick="closeContent('log')">X</span></div>
+        <div class="modal-body" style="padding: 20px; color: #00FF00;"> [로그] 장인의 행적 기록이 들어갑니다. </div>
+    </div>
+    
+    <div id="modal-chest" class="full-screen-modal">
+        <div class="modal-header">비밀 상자 [보물상자] <span class="close-button" onclick="closeContent('chest')">X</span></div>
+        <div class="modal-body" style="padding: 20px; color: #00FF00;"> [코드 입력] 최종 답안 및 각종 이스터에그 코드가 들어갑니다. </div>
+    </div>
+    
+    <div id="modal-egg" class="full-screen-modal">
+        <div class="modal-header">미지의 알 [알] <span class="close-button" onclick="closeContent('egg')">X</span></div>
+        <div class="modal-body" style="padding: 20px; color: #00FF00;"> [미니게임] 반복적인 도전과제가 들어갑니다. </div>
+    </div>
+    
+    <div id="modal-flask" class="full-screen-modal">
+        <div class="modal-header">도전과제 [플라스크] <span class="close-button" onclick="closeContent('flask')">X</span></div>
+        <div class="modal-body" style="padding: 20px; color: #00FF00;"> [도전과제] 추가적인 진행 도움/단서가 들어갑니다. </div>
+    </div>
+    
+    <div id="modal-whisk" class="full-screen-modal">
+        <div class="modal-header">디저트 맛보기 [거품기] <span class="close-button" onclick="closeContent('whisk')">X</span></div>
+        <div class="modal-body" style="padding: 20px; color: #00FF00;"> [맛보기] 디저트 맛을 통한 단서 획득이 들어갑니다. </div>
+    </div>
+
+
+    <script>
+        // --- 요소 정의 ---
+        const bgMusic = document.getElementById('bg-music'); 
+        const musicToggle = document.getElementById('music-toggle'); 
+        const clickSound = document.getElementById('click-sound');
+        const bodyElement = document.getElementById('page-body');
+        const iconRing = document.getElementById('icon-ring');
+
+        const modalMusicToggle = document.getElementById('modal-music-toggle'); 
+        const musicStatus = document.getElementById('music-status'); 
+        const bgSelector = document.getElementById('bg-selector'); 
+        const musicSelector = document.getElementById('music-selector'); // 음악 선택 영역
+
+        let isMusicPlaying = true; 
+        
+        // --- 음악/소리 재생 로직 ---
+        function playSound(audioElement) { 
+            audioElement.currentTime = 0; 
+            audioElement.play().catch(() => {}); 
+        }
+
+        // --- 음악 토글 로직 (모달 및 메인 버튼 동기화) ---
+        function toggleMusic() {
+            if (isMusicPlaying) {
+                bgMusic.pause();
+                musicToggle.classList.add('paused'); 
+                modalMusicToggle.textContent = '음악 켜기';
+                musicStatus.textContent = 'OFF';
+                isMusicPlaying = false;
+            } else {
+                bgMusic.volume = 0.4;
+                bgMusic.play().catch(() => {}); 
+                musicToggle.classList.remove('paused'); 
+                modalMusicToggle.textContent = '음악 끄기';
+                musicStatus.textContent = 'ON';
+                isMusicPlaying = true;
+            }
+        }
+        
+        function initialPlayAttempt() {
+            bgMusic.volume = 0.4;
+            bgMusic.play().then(() => {
+                isMusicPlaying = true;
+                musicToggle.classList.remove('paused');
+                modalMusicToggle.textContent = '음악 끄기';
+                musicStatus.textContent = 'ON';
+            }).catch(() => {
+                isMusicPlaying = false;
+                musicToggle.classList.add('paused');
+                modalMusicToggle.textContent = '음악 켜기';
+                musicStatus.textContent = 'OFF';
+            });
+        }
+        
+        // --- 배경화면 변경 로직 ---
+        function changeBackground(imageUrl) {
+            document.body.style.backgroundImage = `url('${imageUrl}')`;
+        }
+
+        // --- 배경음악 파일 변경 로직 ---
+        function changeMusic(musicUrl) {
+            const wasPlaying = isMusicPlaying;
+            bgMusic.pause();
+            // 새로운 음악 파일로 소스 변경
+            bgMusic.querySelector('source').src = musicUrl;
+            bgMusic.load(); // 새로운 소스를 로드
+
+            if (wasPlaying) {
+                bgMusic.play().catch(() => {
+                    // 재생 실패 시 상태 업데이트
+                    isMusicPlaying = false;
+                    musicToggle.classList.add('paused'); 
+                    modalMusicToggle.textContent = '음악 켜기';
+                    musicStatus.textContent = 'OFF';
+                });
+            }
+        }
+
+        // --- 컨텐츠 창 열기/닫기 로직 ---
+        function openContent(type) {
+            playSound(clickSound);
+            
+            const modalId = 'modal-' + type;
+            const modalElement = document.getElementById(modalId);
+            if (modalElement) {
+                modalElement.style.display = 'block';
+                iconRing.style.filter = 'blur(5px)'; 
+            }
+        }
+
+        function closeContent(type) {
+            playSound(clickSound);
+            const modalId = 'modal-' + type;
+            const modalElement = document.getElementById(modalId);
+            if (modalElement) {
+                modalElement.style.display = 'none';
+                iconRing.style.filter = 'none'; 
+            }
+        }
+
+        // --- 이벤트 리스너 등록 ---
+        musicToggle.addEventListener('click', (event) => {
+            event.stopPropagation();
+            toggleMusic(); 
+        });
+        
+        bodyElement.addEventListener('click', (event) => { 
+            if (!event.target.closest('.full-screen-modal') && !event.target.closest('#music-toggle')) { 
+                playSound(clickSound); 
+            }
+        });
+        
+        // Breakout 모달 내부 음악 ON/OFF 버튼 클릭 이벤트
+        modalMusicToggle.addEventListener('click', toggleMusic);
+        
+        // Breakout 모달 내부 배경 선택 버튼 클릭 이벤트
+        bgSelector.addEventListener('click', (event) => {
+            if (event.target.classList.contains('setting-button')) {
+                const newBgUrl = event.target.getAttribute('data-bg');
+                changeBackground(newBgUrl);
+                playSound(clickSound);
+            }
+        });
+
+        // Breakout 모달 내부 음악 선택 버튼 클릭 이벤트
+        musicSelector.addEventListener('click', (event) => {
+            if (event.target.classList.contains('setting-button')) {
+                const newMusicUrl = event.target.getAttribute('data-music');
+                changeMusic(newMusicUrl);
+                playSound(clickSound);
+            }
+        });
+
+        // 페이지 로드 시 음악 재생 시도
+        initialPlayAttempt(); 
+    </script>
+</body>
+</html>
